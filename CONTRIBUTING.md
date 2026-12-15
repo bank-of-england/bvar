@@ -35,7 +35,7 @@ The hooks run:
 - Ruff formatting
 - API documentation generation in `docs/api.md`
 - Notebook documentation generation
-- NumPy-style docstring checks with `pydoclint`
+- Repository-wide NumPy docstring checks with `pydoclint --style=numpy .`
 - A Zensical documentation build
 - The full pytest suite
 
@@ -49,19 +49,15 @@ When the public API changes, update its exports and docstrings; the hooks genera
 
 ## 2. Code
 
-The `main` branch holds released code and accepts changes only through pull requests. Start each change from the main repository's `dev` branch, then open a pull request from your fork back to `dev`. Changes can accumulate there until the maintainers are ready to release a new version of the package.
-
-```text
-issue -> fork -> branch from upstream/dev -> develop and test -> push to fork -> PR to dev -> automatic checks and review -> merge to dev
-```
+Start each change on a fresh branch from `upstream/main`.
 
 Use branch names such as `feature/<issue>`, `fix/<issue>`, and `docs/<topic>`. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit subjects; `fix:`, `feat:`, `deps:`, `docs:`, and `chore:` are the usual types.
 
-Start a branch from the latest `dev`:
+Fetch the latest `main` and create your branch:
 
 ```bash
 git fetch upstream
-git switch -c fix/123-short-description upstream/dev
+git switch -c fix/123-short-description upstream/main
 ```
 
 When the change is ready, add or update its tests and run:
@@ -76,26 +72,18 @@ After committing the changes, push the branch to your fork:
 git push -u origin fix/123-short-description
 ```
 
-Then open a pull request to the `dev` branch of the main repository.
+Open a PR to `upstream/main` with a Conventional Commit title. Maintainers squash topic PRs after review.
 
 ## 3. Submit a pull request
 
-Opening a pull request to `dev` starts two workflows:
+Opening a pull request to `main` starts two workflows:
 
 - **Package quality** builds the package and checks the code, documentation, and tests; it must pass before the pull request can merge.
 - **Ecosystem** checks compatibility with the OPERA ecosystem packages; this check is optional.
 
-## For maintainers
+## 4. How changes reach a release
 
-### 4. Release a version
-
-When the changes in `dev` are ready to ship, a maintainer opens a pull request from `dev` to `main`. This starts the package-quality and ecosystem workflows again.
-
-After the pull request merges, Release Please reads the new commits, updates the version and `CHANGELOG.md`, and opens a release pull request. Releases normally increment the patch version; to choose another version, add `Release-As: x.y.z` to the pull request message.
-
-```text
-Maintainer PR -> package-quality + ecosystem + review -> merge -> Release Please opens a release PR -> package-quality -> auto-merge -> GitHub Release
-```
+After changes merge into `main`, Release Please opens or updates the release PR with the version and `CHANGELOG.md` updates. To override the default patch bump, include `Release-As: x.y.z` in a commit footer that reaches `main`.
 
 Publishing the GitHub Release starts the PyPI and documentation workflows. After PyPI publication succeeds, another workflow updates the `bvar` pin in `opera-eco`.
 
@@ -109,17 +97,14 @@ Publishing the GitHub Release starts the PyPI and documentation workflows. After
 -> pre-commit install
 
 ------ Development
--> branch from upstream/dev
+-> branch from upstream/main
 -> develop and test
 -> push the branch to your fork
--> open a PR from your fork to dev
+-> open a PR from your fork to main
 -> package-quality and ecosystem run
--> review and merge to dev
+-> review and squash the topic PR into main
 
 ------ Release
--> a maintainer opens a PR from dev to main
--> package-quality, ecosystem, and review
--> merge to main
 -> Release Please opens and auto-merges a release PR
 -> GitHub creates the version tag and release
 -> documentation deploys to GitHub Pages
@@ -129,8 +114,8 @@ Publishing the GitHub Release starts the PyPI and documentation workflows. After
 
 ### Workflow summaries
 
-- **Package quality** checks pull requests to `main` or `dev` by building the package, checking the code and documentation, and running the tests.
-- **Ecosystem** runs the OPERA ecosystem contract and pipeline tests for pull requests to `main` or `dev`, except Release Please pull requests.
+- **Package quality** requires a Conventional Commit title for the PR and a Conventional Commit message for each non-merge commit. Editing the PR title reruns the check. It also checks code and documentation and runs tests against the built wheel with branch coverage. Open the run's **Summary** page in GitHub Actions to see coverage by file and the overall percentage.
+- **Ecosystem** runs the OPERA ecosystem contract and pipeline tests for pull requests to `main`, except Release Please pull requests.
 - **Release Please** runs after changes reach `main`, then opens or updates the release pull request and enables auto-merge when appropriate.
 - **Publish to PyPI** builds and publishes the package after a release, then starts the ecosystem pin update.
 - **Deploy documentation** builds and deploys the documentation to GitHub Pages after a release.
